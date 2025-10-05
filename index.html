@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭内省エネコンサルタント シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', 'Inter', sans-serif;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app" class="container p-4 md:p-8">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-700">家庭内省エネコンサルタント</h1>
+            <p class="mt-2 text-lg text-gray-500">我が家の電気料金を削減せよ！</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <div class="lg:col-span-2 space-y-8">
+                
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h2 class="text-xl font-bold mb-4 border-b pb-2"> STEP 1 : 基本設定</h2>
+                    <div class="flex items-center space-x-4">
+                        <label for="unitPrice" class="font-semibold text-gray-600">電気料金単価 (円/kWh):</label>
+                        <input type="number" id="unitPrice" value="0" class="w-24 p-2 border rounded-md focus:ring-2 focus:ring-indigo-400 focus:outline-none">
+                    </div>
+                     <p class="text-sm text-gray-500 mt-2">※ 2023年の全国目安単価は31円です。</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h2 class="text-xl font-bold mb-4 border-b pb-2">STEP 2 : 我が家の家電を分析</h2>
+                    <p class="mb-4 text-gray-600">まず、各家電の定格電力と1日の使用時間を入力してください。</p>
+                    
+                    <div class="mb-4">
+                        <button id="hintBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-md text-sm transition-colors">
+                            💡 電気料金計算のヒント
+                        </button>
+                        <div id="hintBox" class="hidden mt-4 p-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 rounded-md">
+                            <h4 class="font-bold">月間電気料金の計算式</h4>
+                            <p class="mt-2">定格電力 (W) ÷ 1000 × 1日の使用時間 (h) × 30 (日) × 電気料金単価 (円/kWh) = 1ヶ月の電気料金 (円)</p>
+                            <p class="text-xs mt-2">※ 定格電力を1000で割るのは、単位をWからkWに変換するためです。</p>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="p-3 font-semibold">家電名</th>
+                                    <th class="p-3 font-semibold w-32">定格電力 (W)</th>
+                                    <th class="p-3 font-semibold w-64">1日の使用時間 (h)</th>
+                                    <th class="p-3 font-semibold text-right">現在の月間料金 (円)</th>
+                                    <th class="p-3 font-semibold text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applianceList">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                        <h3 class="font-bold text-lg mb-4">家電を追加</h3>
+                        <div class="flex flex-wrap gap-4 items-center">
+                            <input type="text" id="newApplianceName" placeholder="家電名 (例: 掃除機)" class="flex-grow p-2 border rounded-md">
+                            <input type="number" id="newAppliancePower" placeholder="定格電力 (W)" class="w-32 p-2 border rounded-md">
+                            <button id="addApplianceBtn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-md transition-colors">追加</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="space-y-8">
+                <div class="bg-white p-6 rounded-xl shadow-md sticky top-8">
+                    <h2 class="text-xl font-bold mb-4 border-b pb-2">STEP 3 : シミュレーション</h2>
+                    
+                    <div class="mb-6">
+                        <h3 class="font-semibold text-gray-600 mb-2">現在の合計電気料金</h3>
+                        <div class="bg-gray-100 p-4 rounded-lg text-center">
+                            <p class="text-3xl font-bold text-indigo-600" id="currentTotalCostDisplay">0 <span class="text-lg font-normal">円/月</span></p>
+                        </div>
+                    </div>
+                    
+                    <button id="setInitialStateBtn" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition-colors text-lg">
+                        現状を確定してシミュレーション開始
+                    </button>
+
+                    <div id="simulationSection" class="hidden space-y-6 mt-6">
+                        <div>
+                            <h3 class="font-semibold text-gray-600 mb-2">削減目標を設定</h3>
+                            <div class="flex items-center space-x-3">
+                                <input type="range" id="reductionTarget" min="1" max="50" value="10" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                <span id="reductionTargetValue" class="font-bold text-indigo-600 text-lg w-12 text-center">10%</span>
+                            </div>
+                            <div class="mt-2 text-sm text-center">
+                                <p>目標達成後の料金: <span id="targetCost" class="font-bold">0</span> 円</p>
+                                <p>削減が必要な金額: <span id="reductionAmount" class="font-bold">0</span> 円</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="font-semibold text-gray-600 mb-2">シミュレーション結果</h3>
+                            <div class="bg-indigo-50 p-4 rounded-lg">
+                                <div class="text-center mb-4">
+                                    <p class="text-sm">削減プランの合計料金</p>
+                                    <p class="text-3xl font-bold text-green-600" id="simulatedTotalCost">0 <span class="text-lg font-normal">円/月</span></p>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-4 mb-2">
+                                    <div id="progressBar" class="bg-green-500 h-4 rounded-full" style="width: 0%"></div>
+                                </div>
+                                <p class="text-center font-semibold text-lg" id="resultMessage">目標達成まであと <span id="remainingAmount">0</span> 円！</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="comparisonSection" class="lg:col-span-3 bg-white p-6 rounded-xl shadow-md hidden">
+                <h2 class="text-2xl font-bold mb-4 border-b pb-2">STEP 4 : 変更前後の比較</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th rowspan="2" class="p-3 font-semibold align-bottom">家電名</th>
+                                <th colspan="2" class="p-3 font-semibold text-center border-b border-l">定格電力 (W)</th>
+                                <th colspan="2" class="p-3 font-semibold text-center border-b border-l">1日の使用時間 (h)</th>
+                                <th colspan="3" class="p-3 font-semibold text-center border-b border-l">1ヶ月の電気料金 (円)</th>
+                            </tr>
+                            <tr>
+                                <th class="p-3 font-semibold text-center bg-blue-50 border-l">変更前</th>
+                                <th class="p-3 font-semibold text-center bg-green-50">変更後</th>
+                                <th class="p-3 font-semibold text-center bg-blue-50 border-l">変更前</th>
+                                <th class="p-3 font-semibold text-center bg-green-50">変更後</th>
+                                <th class="p-3 font-semibold text-center bg-blue-50 border-l">変更前</th>
+                                <th class="p-3 font-semibold text-center bg-green-50">変更後</th>
+                                <th class="p-3 font-semibold text-center bg-yellow-50">削減額</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparisonList"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const applianceListEl = document.getElementById('applianceList');
+        const addApplianceBtn = document.getElementById('addApplianceBtn');
+        const newApplianceNameInput = document.getElementById('newApplianceName');
+        const newAppliancePowerInput = document.getElementById('newAppliancePower');
+        const unitPriceInput = document.getElementById('unitPrice');
+        const currentTotalCostDisplayEl = document.getElementById('currentTotalCostDisplay');
+        const setInitialStateBtn = document.getElementById('setInitialStateBtn');
+        const simulationSection = document.getElementById('simulationSection');
+        const comparisonSection = document.getElementById('comparisonSection');
+        const comparisonListEl = document.getElementById('comparisonList');
+        const hintBtn = document.getElementById('hintBtn');
+        const hintBox = document.getElementById('hintBox');
+        
+        // Simulation Section Elements
+        const reductionTargetInput = document.getElementById('reductionTarget');
+        const reductionTargetValueEl = document.getElementById('reductionTargetValue');
+        const targetCostEl = document.getElementById('targetCost');
+        const reductionAmountEl = document.getElementById('reductionAmount');
+        const simulatedTotalCostEl = document.getElementById('simulatedTotalCost');
+        const progressBarEl = document.getElementById('progressBar');
+        const resultMessageEl = document.getElementById('resultMessage');
+
+        let state = {
+            appliances: [
+                { name: 'テレビ (液晶40型)', power: 0, hours: 0 },
+                { name: 'エアコン (冷房)', power: 0, hours: 0 },
+                { name: '冷蔵庫 (400L級)', power: 0, hours: 0 },
+                { name: '照明 (LED)', power: 0, hours: 0 },
+                { name: '電子レンジ', power: 0, hours: 0 },
+                { name: 'ドライヤー', power: 0, hours: 0 },
+                { name: 'スマートフォン (充電)', power: 0, hours: 0 },
+            ],
+            unitPrice: 0,
+            reductionTarget: 10,
+            initialState: null,
+            simulationStarted: false
+        };
+
+        function calculateCost(power, hours, unitPrice) {
+            return (power * hours * 30 * unitPrice) / 1000;
+        }
+
+        function render() {
+            state.unitPrice = Number(unitPriceInput.value) || 0;
+
+            if (state.unitPrice <= 0) {
+                unitPriceInput.classList.add('bg-red-100');
+            } else {
+                unitPriceInput.classList.remove('bg-red-100');
+            }
+            
+            applianceListEl.innerHTML = '';
+            let currentCost = 0;
+
+            state.appliances.forEach((appliance, index) => {
+                const monthlyCost = calculateCost(appliance.power, appliance.hours, state.unitPrice);
+                currentCost += monthlyCost;
+
+                const powerInputClass = appliance.power <= 0 ? 'bg-red-100' : 'bg-white';
+                const hourInputClass = appliance.hours <= 0 ? 'bg-red-100' : 'bg-white';
+
+                const tr = document.createElement('tr');
+                tr.className = 'border-b';
+                tr.innerHTML = `
+                    <td class="p-3">${appliance.name}</td>
+                    <td class="p-3">
+                        <div class="flex items-center">
+                            <input type="number" value="${appliance.power}" data-index="${index}" class="w-20 p-1 border rounded-md text-right power-input ${powerInputClass}">
+                            <span class="ml-2">W</span>
+                        </div>
+                    </td>
+                    <td class="p-3">
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="0" max="24" step="0.1" value="${appliance.hours}" data-index="${index}" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer hour-slider">
+                            <input type="number" min="0" max="24" step="0.1" value="${appliance.hours}" data-index="${index}" class="w-20 p-1 border rounded-md text-right hour-input ${hourInputClass}">
+                            <span class="w-4">h</span>
+                        </div>
+                    </td>
+                    <td class="p-3 text-right font-semibold">${Math.round(monthlyCost).toLocaleString()} 円</td>
+                    <td class="p-3 text-center">
+                        <button class="text-red-500 hover:text-red-700 remove-btn" data-index="${index}" ${state.simulationStarted ? 'style="display:none;"' : ''}>削除</button>
+                    </td>
+                `;
+                applianceListEl.appendChild(tr);
+            });
+
+            currentTotalCostDisplayEl.innerHTML = `${Math.round(currentCost).toLocaleString()} <span class="text-lg font-normal">円/月</span>`;
+
+            if (state.simulationStarted) {
+                simulatedTotalCostEl.innerHTML = `${Math.round(currentCost).toLocaleString()} <span class="text-lg font-normal">円/月</span>`;
+                updateSimulationSummary(currentCost);
+                renderComparisonTable();
+            }
+        }
+        
+        function handleSetInitialState() {
+            if(state.unitPrice <= 0) {
+                alert('STEP1の電気料金単価を0より大きい値に設定してください。');
+                return;
+            }
+            
+            let allValuesEntered = true;
+            state.appliances.forEach(app => {
+                if (app.power <= 0 || app.hours <= 0) {
+                    allValuesEntered = false;
+                }
+            });
+
+            if (!allValuesEntered) {
+                if (!confirm('電力または使用時間が0の家電がありますが、このままシミュレーションを開始しますか？\n（0の項目は料金計算に含まれません）')) {
+                    return;
+                }
+            }
+
+            state.simulationStarted = true;
+            state.initialState = JSON.parse(JSON.stringify(state.appliances));
+            
+            setInitialStateBtn.disabled = true;
+            setInitialStateBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+            setInitialStateBtn.classList.remove('bg-green-500', 'hover:bg-green-600');
+            setInitialStateBtn.textContent = 'シミュレーション中';
+
+            simulationSection.classList.remove('hidden');
+            comparisonSection.classList.remove('hidden');
+            
+            document.querySelectorAll('#addApplianceBtn, #unitPrice').forEach(el => el.disabled = true);
+
+            render();
+        }
+        
+        function updateSimulationSummary(currentCost) {
+            state.reductionTarget = Number(reductionTargetInput.value);
+            reductionTargetValueEl.textContent = `${state.reductionTarget}%`;
+            
+            const initialCost = state.initialState.reduce((total, app) => total + calculateCost(app.power, app.hours, state.unitPrice), 0);
+            
+            const targetCost = initialCost * (1 - state.reductionTarget / 100);
+            const reductionAmount = initialCost - targetCost;
+            
+            targetCostEl.textContent = Math.round(targetCost).toLocaleString();
+            reductionAmountEl.textContent = Math.round(reductionAmount).toLocaleString();
+            
+            const savedAmount = initialCost - currentCost;
+            let progress = 0;
+            if (reductionAmount > 0) {
+                progress = Math.min((savedAmount / reductionAmount) * 100, 100);
+            } else if (savedAmount >= 0) {
+                progress = 100;
+            }
+
+            progressBarEl.style.width = `${progress}%`;
+            
+            if (currentCost <= targetCost) {
+                progressBarEl.className = 'bg-green-500 h-4 rounded-full';
+                resultMessageEl.innerHTML = `🎉 目標達成！ <span class="font-bold">${Math.round(savedAmount).toLocaleString()}</span>円の削減に成功！`;
+            } else {
+                progressBarEl.className = `h-4 rounded-full ${progress > 50 ? 'bg-yellow-500' : 'bg-red-500'}`;
+                const remaining = currentCost - targetCost;
+                resultMessageEl.innerHTML = `目標達成まであと <span class="font-bold">${Math.round(remaining).toLocaleString()}</span> 円！`;
+            }
+        }
+
+        function renderComparisonTable() {
+            comparisonListEl.innerHTML = '';
+            let totalBefore = 0, totalAfter = 0;
+
+            state.initialState.forEach((initialApp, index) => {
+                const currentApp = state.appliances[index];
+                const costBefore = calculateCost(initialApp.power, initialApp.hours, state.unitPrice);
+                const costAfter = calculateCost(currentApp.power, currentApp.hours, state.unitPrice);
+                totalBefore += costBefore;
+                totalAfter += costAfter;
+
+                const tr = document.createElement('tr');
+                tr.className = 'border-b';
+                tr.innerHTML = `
+                    <td class="p-3">${initialApp.name}</td>
+                    <td class="p-3 text-center bg-blue-50 border-l">${initialApp.power.toLocaleString()}</td>
+                    <td class="p-3 text-center font-bold ${currentApp.power < initialApp.power ? 'text-green-600' : (currentApp.power > initialApp.power ? 'text-red-600' : '')} bg-green-50">${currentApp.power.toLocaleString()}</td>
+                    <td class="p-3 text-center bg-blue-50 border-l">${initialApp.hours.toFixed(1)}</td>
+                    <td class="p-3 text-center font-bold ${currentApp.hours < initialApp.hours ? 'text-green-600' : (currentApp.hours > initialApp.hours ? 'text-red-600' : '')} bg-green-50">${currentApp.hours.toFixed(1)}</td>
+                    <td class="p-3 text-right bg-blue-50 border-l">${Math.round(costBefore).toLocaleString()}</td>
+                    <td class="p-3 text-right font-bold ${costAfter < costBefore ? 'text-green-600' : 'text-red-600'} bg-green-50">${Math.round(costAfter).toLocaleString()}</td>
+                    <td class="p-3 text-right font-bold bg-yellow-100">${Math.round(costBefore - costAfter).toLocaleString()}</td>
+                `;
+                comparisonListEl.appendChild(tr);
+            });
+
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'bg-gray-200 font-bold';
+            totalRow.innerHTML = `
+                <td class="p-3">合計</td>
+                <td colspan="4"></td>
+                <td class="p-3 text-right border-l">${Math.round(totalBefore).toLocaleString()}</td>
+                <td class="p-3 text-right">${Math.round(totalAfter).toLocaleString()}</td>
+                <td class="p-3 text-right">${Math.round(totalBefore - totalAfter).toLocaleString()}</td>
+            `;
+            comparisonListEl.appendChild(totalRow);
+        }
+
+        function addAppliance() {
+            const name = newApplianceNameInput.value.trim();
+            const power = Number(newAppliancePowerInput.value);
+            if (name && power > 0) {
+                state.appliances.push({ name, power:0, hours: 0 });
+                newApplianceNameInput.value = '';
+                newAppliancePowerInput.value = '';
+                render();
+            } else {
+                alert('家電名を入力してください。定格電力はリスト上で入力します。');
+            }
+        }
+
+        setInitialStateBtn.addEventListener('click', handleSetInitialState);
+        addApplianceBtn.addEventListener('click', addAppliance);
+        hintBtn.addEventListener('click', () => {
+            hintBox.classList.toggle('hidden');
+        });
+        
+        unitPriceInput.addEventListener('change', render);
+        reductionTargetInput.addEventListener('input', render);
+
+        applianceListEl.addEventListener('change', (e) => {
+            const index = e.target.dataset.index;
+            if (index === undefined) return;
+
+            if (e.target.classList.contains('power-input')) {
+                state.appliances[index].power = Math.max(0, Number(e.target.value));
+            }
+            if (e.target.classList.contains('hour-slider') || e.target.classList.contains('hour-input')) {
+                let newHours = Number(e.target.value);
+                if (newHours < 0) newHours = 0;
+                if (newHours > 24) newHours = 24;
+                state.appliances[index].hours = newHours;
+            }
+            render();
+        });
+        
+        applianceListEl.addEventListener('input', (e) => {
+            if(e.target.classList.contains('hour-slider')){
+                 const index = e.target.dataset.index;
+                 let newHours = Number(e.target.value);
+                 state.appliances[index].hours = newHours;
+                 render();
+            }
+        });
+
+
+        applianceListEl.addEventListener('click', (e) => {
+            if (e.target.classList.contains('remove-btn')) {
+                const index = e.target.dataset.index;
+                state.appliances.splice(index, 1);
+                render();
+            }
+        });
+
+        render();
+    </script>
+</body>
+</html>
+
